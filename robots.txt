@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://applesquare.brandrium.kr/sitemap.xml
