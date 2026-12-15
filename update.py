@@ -184,7 +184,7 @@ def cards(lst, root):
 def page(root, title, desc, canon, main, ld, img=''):
     # 첫 화면에서 빌린 조각의 '#…'·'img/…' 주소를 이 페이지 깊이에 맞춘다(로고·아이콘 그림)
     rel = lambda h: h.replace('href="#', f'href="{root}#').replace('src="img/', f'src="{root}img/').replace('href="img/', f'href="{root}img/')
-    og = ''.join(f'<meta property="{k}" content="{esc(v)}">\n' for k, v in [('og:type', 'article'), ('og:site_name', NAME), ('og:title', title),
+    og = ''.join(f'<meta property="{k}" content="{esc(v)}">\n' for k, v in [('og:type', 'article'), ('og:site_name', C['place']), ('og:title', title),
                  ('og:description', desc), ('og:url', canon), ('og:image', img or SITE + 'og.jpg'), ('og:locale', 'ko_KR')]) + '<meta name="twitter:card" content="summary_large_image">\n'
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n'
             f'<title>{esc(title)}</title>\n<meta name="description" content="{esc(desc)}">\n{NOINDEX}<link rel="canonical" href="{canon}">\n{og}'
