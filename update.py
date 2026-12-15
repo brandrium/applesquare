@@ -162,10 +162,10 @@ SITE, NAME = C['site'], C['name']
 kday = lambda d: f'{int(d[:4])}년 {int(d[5:7])}월 {int(d[8:])}일'
 
 
-def items(n_naver):
-    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{p["files"][0]}' if p['files'] else '', 'k': '매장 소식', 'title': p['title'],
+def items(n_naver, tag=True):  # tag=False: 칸 머리글이 이미 '매장 소식'·'네이버 블로그'라 카드 앞머리를 뺌
+    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{p["files"][0]}' if p['files'] else '', 'k': '매장 소식' if tag else '', 'title': p['title'],
           'text': cut(re.sub(r'\[사진\d+\]|^## ', ' ', p['body'], flags=re.M), 120), 'date': p['date'], 'out': False} for p in D['posts']]
-    b = [{'href': x['link'], 'img': x.get('img', ''), 'k': '네이버 블로그' + (f' · {x["cat"]}' if x['cat'] else ''), 'title': x['title'],
+    b = [{'href': x['link'], 'img': x.get('img', ''), 'k': ('네이버 블로그' + (f' · {x["cat"]}' if x['cat'] else '')) if tag else x['cat'], 'title': x['title'],
           'text': x['text'], 'date': x['date'], 'out': True} for x in D['naver'][:n_naver]]
     return sorted(a + b, key=lambda x: x['date'], reverse=True)
 
@@ -176,7 +176,7 @@ def cards(lst, root):
         href = x['href'] if x['out'] else root + x['href']
         tgt = ' target="_blank" rel="noopener"' if x['out'] else ''
         img = f'<img src="{esc(root + x["img"])}" alt="" loading="lazy" decoding="async">' if x['img'] else ''
-        li.append(f'<li><a href="{esc(href)}"{tgt}>{img}<span class="k">{esc(x["k"])}</span><strong>{esc(x["title"])}</strong>'
+        li.append(f'<li><a href="{esc(href)}"{tgt}>{img}' + (f'<span class="k">{esc(x["k"])}</span>' if x['k'] else '') + f'<strong>{esc(x["title"])}</strong>'
                   f'<span class="t">{esc(x["text"])}</span><time datetime="{x["date"]}">{kday(x["date"])}</time></a></li>')
     return '<ul class="news">' + ''.join(li) + '</ul>'
 
@@ -227,18 +227,20 @@ for p in D['posts']:
           'mainEntityOfPage': canon, 'author': org, 'publisher': org, 'description': desc} | ({'image': img} if img else {})
     main = (f'<article class="post"><p class="k"><a href="../">소식</a></p><h1>{esc(p["title"])}</h1><time datetime="{p["date"]}">{kday(p["date"])}</time>\n'
             f'<div class="body">\n{body_html(p, root)}\n</div>\n<p class="back"><a class="pill" href="{C["call"]}">전화 문의</a><a class="pill line" href="../">소식 목록</a></p></article>')
-    open(f'blog/{p["id"]}/index.html', 'w', encoding='utf-8').write(page(root, f'{p["title"]} | {NAME} {C["branch"]}', desc, canon, main, ld, img))
+    open(f'blog/{p["id"]}/index.html', 'w', encoding='utf-8').write(page(root, f'{p["title"]} | {C["place"]}', desc, canon, main, ld, img))
 
 os.makedirs('blog', exist_ok=True)
-mine = cards([x for x in items(0)], '../')
+mine = cards(items(0, False), '../')
 lst = (f'<section class="sec"><div class="wrap"><h1 class="h-page">소식</h1>'
        + (f'<h2 class="h-sub">매장 소식</h2>{mine}' if D['posts'] else '')
-       + (f'<h2 class="h-sub">네이버 블로그 최근 글</h2>{cards([x for x in items(NAVER_N) if x["out"]], "../")}' if D['naver'] else '')
+       + (f'<h2 class="h-sub">네이버 블로그 최근 글</h2>{cards([x for x in items(NAVER_N, False) if x["out"]], "../")}' if D['naver'] else '')
        + f'<p class="more-links"><a href="{esc(C["blog"])}" target="_blank" rel="noopener">네이버 블로그 전체 보기 ›</a></p></div></section>')
-open('blog/index.html', 'w', encoding='utf-8').write(page('../', f'소식 | {NAME} {C["branch"]}', f'{NAME} {C["branch"]} 소식', SITE + 'blog/', lst,
+open('blog/index.html', 'w', encoding='utf-8').write(page('../', f'소식 | {C["place"]}', f'{C["place"]}의 새 소식과 블로그 글입니다.', SITE + 'blog/', lst,
                                                          {'@context': 'https://schema.org', '@type': 'Blog', 'name': f'{NAME} 소식', 'url': SITE + 'blog/', 'publisher': org}))
 
 home = items(NAVER_N)[:HOME_N]
+if all(x['out'] for x in home):  # 첫 화면 카드가 모두 블로그 글이면 앞머리 '네이버 블로그'는 빼고 분류만
+    home = items(NAVER_N, False)[:HOME_N]
 news = (cards(home, '') if home else '') + f'<p class="more-links"><a href="blog/">소식 전체 보기 ›</a><a href="{esc(C["blog"])}" target="_blank" rel="noopener">네이버 블로그 ›</a></p>'
 a, b = idx.index('<!--news-->') + len('<!--news-->'), idx.index('<!--/news-->')
 open('index.html', 'w', encoding='utf-8').write(idx[:a] + '\n' + news + '\n' + idx[b:])
