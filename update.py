@@ -68,7 +68,7 @@ def posts():
             print('건너뜀(형식):', str(p)[:80])
             continue
         seen.add(p['id'])
-        photos = [x for x in p.get('photos', [])[:8] if isinstance(x, str) and (PHOTO.fullmatch(x) or (TEST and os.path.isfile(x)))]
+        photos = [x for x in p.get('photos', [])[:20] if isinstance(x, str) and (PHOTO.fullmatch(x) or (TEST and os.path.isfile(x)))]
         up = str(p.get('updated', ''))[:10]
         out.append({'id': p['id'], 'title': ' '.join(p['title'].split()), 'date': p['date'], 'updated': up if DAY.fullmatch(up) else p['date'],
                     'body': p['body'].replace('\r', ''), 'photos': photos})
