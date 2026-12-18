@@ -159,6 +159,7 @@ part = lambda a, b: idx[idx.index(a): idx.index(b, idx.index(a)) + len(b)]
 STYLE, FONT = part('<style>', '</style>'), part('<link rel="preconnect"', '.css">')
 SHELL = [part('<header class="top">', '</header>'), part('<footer class="foot">', '</footer>'), part('<nav class="dock"', '</nav>')]
 NOINDEX = '<meta name="robots" content="noindex">\n' if 'content="noindex"' in idx else ''
+TRACK = (re.search(r'<script src="https://brandrium\.kr/t\.js"[^>]*></script>\n?', idx) or [''])[0]  # 방문 통계(없으면 빈칸)
 DRAFT = (re.search(r'<p class="draft">.*?</p>\n?', idx, re.S) or [''])[0]  # 초안 띠(공식 페이지 아님)도 첫 화면과 같이
 SITE, NAME = C['site'], C['name']
 kday = lambda d: f'{int(d[:4])}년 {int(d[5:7])}월 {int(d[8:])}일'
@@ -191,7 +192,7 @@ def page(root, title, desc, canon, main, ld, img=''):
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n'
             f'<title>{esc(title)}</title>\n<meta name="description" content="{esc(desc)}">\n{NOINDEX}<link rel="canonical" href="{canon}">\n{og}'
             f'{rel(FONT)}\n<script type="application/ld+json">\n{json.dumps(ld, ensure_ascii=False).replace("<", chr(92) + "u003c")}\n</script>\n{STYLE}\n</head>\n<body>\n'
-            f'<a class="skip" href="#main">본문 바로가기</a>\n{DRAFT}{rel(SHELL[0])}\n<main id="main">\n{main}\n</main>\n{rel(SHELL[1])}\n{rel(SHELL[2])}\n</body>\n</html>\n')
+            f'<a class="skip" href="#main">본문 바로가기</a>\n{DRAFT}{rel(SHELL[0])}\n<main id="main">\n{main}\n</main>\n{rel(SHELL[1])}\n{rel(SHELL[2])}\n{TRACK}</body>\n</html>\n')
 
 
 def body_html(p, root):
