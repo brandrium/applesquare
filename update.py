@@ -99,6 +99,7 @@ def save_photos(p):
             names.append(f'{h}.{k}')
         except Exception as e:
             print('사진 못 받음:', x[:20], e)
+            names.append('')  # 빈자리로 남겨 뒤 사진의 [사진N] 번호가 밀리지 않게
     for f in os.listdir(d):  # 글에서 뺀 사진 파일 정리
         if f != 'index.html' and f not in names:
             os.remove(d + f)
@@ -119,6 +120,7 @@ except Exception as e:
     print('어드민 글을 못 읽어 지난 목록 유지:', e)
 for p in D['posts']:
     p['files'] = save_photos(p)
+cover = lambda p: next(filter(None, p['files']), '')  # 받은 사진 중 첫 장(못 받은 자리는 빈칸)
 
 
 def save_thumbs():
@@ -163,7 +165,7 @@ kday = lambda d: f'{int(d[:4])}년 {int(d[5:7])}월 {int(d[8:])}일'
 
 
 def items(n_naver, tag=True):  # tag=False: 칸 머리글이 이미 '매장 소식'·'네이버 블로그'라 카드 앞머리를 뺌
-    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{p["files"][0]}' if p['files'] else '', 'k': '매장 소식' if tag else '', 'title': p['title'],
+    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{cover(p)}' if cover(p) else '', 'k': '매장 소식' if tag else '', 'title': p['title'],
           'text': cut(re.sub(r'\[사진\d+\]|^## ', ' ', p['body'], flags=re.M), 120), 'date': p['date'], 'out': False} for p in D['posts']]
     b = [{'href': x['link'], 'img': x.get('img', ''), 'k': ('네이버 블로그' + (f' · {x["cat"]}' if x['cat'] else '')) if tag else x['cat'], 'title': x['title'],
           'text': x['text'], 'date': x['date'], 'out': True} for x in D['naver'][:n_naver]]
@@ -193,7 +195,7 @@ def page(root, title, desc, canon, main, ld, img=''):
 
 
 def body_html(p, root):
-    figs = [f'<figure><img src="{f}" alt="{esc(p["title"])} 사진 {i + 1}" loading="{"eager" if i == 0 else "lazy"}" decoding="async"></figure>' for i, f in enumerate(p['files'])]
+    figs = [f and f'<figure><img src="{f}" alt="{esc(p["title"])} 사진 {i + 1}" loading="{"eager" if i == 0 else "lazy"}" decoding="async"></figure>' for i, f in enumerate(p['files'])]
     out, used, para = [], set(), []
     def flush():
         if para: out.append('<p>' + '<br>'.join(esc(l) for l in para) + '</p>'); para.clear()
@@ -204,25 +206,29 @@ def body_html(p, root):
         if not t:
             flush()
         elif m and 0 < int(m[1]) <= len(figs):
-            flush(); out.append(figs[int(m[1]) - 1]); used.add(int(m[1]) - 1)
+            flush(); used.add(int(m[1]) - 1)
+            if figs[int(m[1]) - 1]: out.append(figs[int(m[1]) - 1])
         elif t.startswith('## ') and t[3:].strip():
             flush(); out.append(f'<h2>{esc(t[3:].strip())}</h2>')
         else:
             para.append(t)
     flush()
-    return '\n'.join(out + [f for i, f in enumerate(figs) if i not in used])
+    return '\n'.join(out + [f for i, f in enumerate(figs) if i not in used and f])
 
 
 # 본문 규칙 자체 점검(소제목 바로 아래 줄이 문단으로 남는지, 태그가 글자로 남는지)
 assert body_html({'body': '가\n\n## 소\n나 <b>\r\n다\n[사진1]\n라', 'files': ['a.jpg'], 'title': 't'}, '') == (
     '<p>가</p>\n<h2>소</h2>\n<p>나 &lt;b&gt;<br>다</p>\n<figure><img src="a.jpg" alt="t 사진 1" loading="eager" decoding="async"></figure>\n<p>라</p>')
+# 사진 1을 못 받아도 [사진2] 자리에는 2번 사진이 나온다
+assert body_html({'body': '[사진1]\n가\n[사진2]', 'files': ['', 'b.jpg'], 'title': 't'}, '') == (
+    '<p>가</p>\n<figure><img src="b.jpg" alt="t 사진 2" loading="lazy" decoding="async"></figure>')
 
 
 org = {'@type': 'LocalBusiness', '@id': SITE + '#store', 'name': C['place'], 'url': SITE}
 for p in D['posts']:
     canon, root = f'{SITE}blog/{p["id"]}/', '../../'
     desc = cut(re.sub(r'\[사진\d+\]|^## ', ' ', p['body'], flags=re.M), 150)
-    img = canon + p['files'][0] if p['files'] else ''
+    img = canon + cover(p) if cover(p) else ''
     ld = {'@context': 'https://schema.org', '@type': 'BlogPosting', 'headline': p['title'], 'datePublished': p['date'], 'dateModified': p['updated'],
           'mainEntityOfPage': canon, 'author': org, 'publisher': org, 'description': desc} | ({'image': img} if img else {})
     main = (f'<article class="post"><p class="k"><a href="../">소식</a></p><h1>{esc(p["title"])}</h1><time datetime="{p["date"]}">{kday(p["date"])}</time>\n'
