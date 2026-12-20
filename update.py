@@ -161,6 +161,8 @@ SHELL = [part('<header class="top">', '</header>'), part('<footer class="foot">'
 NOINDEX = '<meta name="robots" content="noindex">\n' if 'content="noindex"' in idx else ''
 TRACK = (re.search(r'<script src="https://brandrium\.kr/t\.js"[^>]*></script>\n?', idx) or [''])[0]  # 방문 통계(없으면 빈칸)
 DRAFT = (re.search(r'<p class="draft">.*?</p>\n?', idx, re.S) or [''])[0]  # 초안 띠(공식 페이지 아님)도 첫 화면과 같이
+# 소식 목록의 설명·소개 줄에 첫 화면 설명(지역·업종·주소)을 붙인다: 26자 설명은 구글이 '색인 안 함'으로 둠(서치 콘솔 2026-12-21)
+HOME_DESC = html.unescape((re.search(r'<meta name="description" content="([^"]*)"', idx) or ['', ''])[1])
 SITE, NAME = C['site'], C['name']
 kday = lambda d: f'{int(d[:4])}년 {int(d[5:7])}월 {int(d[8:])}일'
 
@@ -238,11 +240,12 @@ for p in D['posts']:
 
 os.makedirs('blog', exist_ok=True)
 mine = cards(items(0, False), '../')
-lst = (f'<section class="sec"><div class="wrap"><h1 class="h-page">소식</h1>'
+blog_desc = cut(f'{C["place"]}의 매장 소식과 네이버 블로그 글을 최신순으로 모았습니다. {HOME_DESC}'.strip(), 155)
+lst = (f'<section class="sec"><div class="wrap"><h1 class="h-page">소식</h1><p class="sub">{esc(blog_desc)}</p>'
        + (f'<h2 class="h-sub">매장 소식</h2>{mine}' if D['posts'] else '')
        + (f'<h2 class="h-sub">네이버 블로그 최근 글</h2>{cards([x for x in items(NAVER_N, False) if x["out"]], "../")}' if D['naver'] else '')
        + f'<p class="more-links"><a href="{esc(C["blog"])}" target="_blank" rel="noopener">네이버 블로그 전체 보기 ›</a></p></div></section>')
-open('blog/index.html', 'w', encoding='utf-8').write(page('../', f'소식 | {C["place"]}', f'{C["place"]}의 새 소식과 블로그 글입니다.', SITE + 'blog/', lst,
+open('blog/index.html', 'w', encoding='utf-8').write(page('../', f'소식 | {C["place"]}', blog_desc, SITE + 'blog/', lst,
                                                          {'@context': 'https://schema.org', '@type': 'Blog', 'name': f'{NAME} 소식', 'url': SITE + 'blog/', 'publisher': org}))
 
 home = items(NAVER_N)[:HOME_N]
