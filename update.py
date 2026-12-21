@@ -40,6 +40,9 @@ def naver():
         link = (it.findtext('link') or '').split('?')[0]
         if not re.fullmatch(r'https://blog\.naver\.com/[\w-]+/\d+', link):
             continue
+        # site.json "cats": 이 분류의 글만 싣는다(블로그 하나를 두 사이트가 나눠 쓸 때, 수현원 음악·미술 12-22). 없으면 모두
+        if C.get('cats') and (it.findtext('category') or '').strip() not in C['cats']:
+            continue
         day = datetime.strptime((it.findtext('pubDate') or '').strip(), '%a, %d %b %Y %H:%M:%S %z').astimezone(KST).strftime('%Y-%m-%d')
         desc = html.unescape(it.findtext('description') or '')
         text = re.sub(r'<[^>]+>', ' ', desc)
@@ -160,7 +163,9 @@ save_thumbs()
 idx = open('index.html', encoding='utf-8').read()
 part = lambda a, b: idx[idx.index(a): idx.index(b, idx.index(a)) + len(b)]
 STYLE, FONT = part('<style>', '</style>'), part('<link rel="preconnect"', '.css">')
-SHELL = [part('<header class="top">', '</header>'), part('<footer class="foot">', '</footer>'), part('<nav class="dock"', '</nav>')]
+# site.json "parts": 머리·바닥·아래 고정 줄의 여는 태그가 다른 틀(고급형 더순결 header.hd 등, 12-22)
+P = {'header': '<header class="top">', 'footer': '<footer class="foot">', 'dock': '<nav class="dock"'} | C.get('parts', {})
+SHELL = [part(P['header'], '</header>'), part(P['footer'], '</footer>'), part(P['dock'], '</nav>')]
 NOINDEX = '<meta name="robots" content="noindex">\n' if 'content="noindex"' in idx else ''
 TRACK = (re.search(r'<script src="https://brandrium\.kr/t\.js"[^>]*></script>\n?', idx) or [''])[0]  # 방문 통계(없으면 빈칸)
 DRAFT = (re.search(r'<p class="draft">.*?</p>\n?', idx, re.S) or [''])[0]  # 초안 띠(공식 페이지 아님)도 첫 화면과 같이
