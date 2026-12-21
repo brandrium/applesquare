@@ -1,5 +1,5 @@
 # 업체 정식 사이트의 '소식'을 갱신한다: 네이버 블로그 새 글(RSS) + 브랜드리움 어드민에서 쓴 글(서버 ?a=posts).
-# 깃허브 자동 작업(.github/workflows/blog.yml)이 사이트 저장소 안에서 3시간마다 돌린다. 표준 라이브러리만 쓴다.
+# 깃허브 자동 작업(.github/workflows/blog.yml)이 사이트 저장소 안에서 하루 한 번(새벽 5시쯤) 돌린다. 표준 라이브러리만 쓴다.
 # 원본: 가맹모집홈페이지/tools/site-blog-update.py — 사이트 생성기가 update.py로 복사한다. 고칠 땐 원본을 고치고 생성기를 다시 돌린다.
 # 하는 일: index.html의 <!--news-->~<!--/news--> 칸, blog/<글id>/index.html, blog/index.html, sitemap.xml, blog/data.json.
 # 한쪽을 못 읽으면 지난번 글을 그대로 둔다(서버가 잠깐 멈춰도 글이 사라지지 않게). 글 모양은 index.html의 머리·바닥·꾸밈을 그대로 빌린다.
