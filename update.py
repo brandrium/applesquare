@@ -43,8 +43,11 @@ def naver():
         day = datetime.strptime((it.findtext('pubDate') or '').strip(), '%a, %d %b %Y %H:%M:%S %z').astimezone(KST).strftime('%Y-%m-%d')
         desc = html.unescape(it.findtext('description') or '')
         text = re.sub(r'<[^>]+>', ' ', desc)
+        # site.json "skip": 사이트에 싣지 않을 말(예: 관계 확인 전인 다른 지점 이름, 수원점 12-21). 화면에 뜨는 제목·앞부분만 본다
+        if any(w in cut(it.findtext('title') or '', 120) + cut(text, 120) for w in C.get('skip', []) if isinstance(w, str) and w):
+            continue
         # 글의 대표 사진(블로그가 RSS에 넣어 주는 작은 사진). 네이버 사진 서버 주소만 받는다
-        m = re.search(r'<img[^>]+src=["\'](https://blogthumb\.pstatic\.net/[\w./=-]{10,300}(?:\?type=\w{1,8})?)["\']', desc)
+        m = re.search(r'<img[^>]+src=["\'](https://blogthumb\.pstatic\.net/[\w./=%-]{10,300}(?:\?type=\w{1,8})?)["\']', desc)
         out.append({'title': cut(it.findtext('title') or '', 120), 'link': link, 'date': day,
                     'cat': cut(it.findtext('category') or '', 20), 'text': cut(text, 120), 'thumb': m[1] if m else ''})
         if len(out) == NAVER_N:
@@ -168,7 +171,7 @@ kday = lambda d: f'{int(d[:4])}년 {int(d[5:7])}월 {int(d[8:])}일'
 
 
 def items(n_naver, tag=True):  # tag=False: 칸 머리글이 이미 '매장 소식'·'네이버 블로그'라 카드 앞머리를 뺌
-    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{cover(p)}' if cover(p) else '', 'k': '매장 소식' if tag else '', 'title': p['title'],
+    a = [{'href': f'blog/{p["id"]}/', 'img': f'blog/{p["id"]}/{cover(p)}' if cover(p) else '', 'k': C.get('news', '매장 소식') if tag else '', 'title': p['title'],
           'text': cut(re.sub(r'\[사진\d+\]|^## ', ' ', p['body'], flags=re.M), 120), 'date': p['date'], 'out': False} for p in D['posts']]
     b = [{'href': x['link'], 'img': x.get('img', ''), 'k': ('네이버 블로그' + (f' · {x["cat"]}' if x['cat'] else '')) if tag else x['cat'], 'title': x['title'],
           'text': x['text'], 'date': x['date'], 'out': True} for x in D['naver'][:n_naver]]
@@ -240,9 +243,9 @@ for p in D['posts']:
 
 os.makedirs('blog', exist_ok=True)
 mine = cards(items(0, False), '../')
-blog_desc = cut(f'{C["place"]}의 매장 소식과 네이버 블로그 글을 최신순으로 모았습니다. {HOME_DESC}'.strip(), 155)
+blog_desc = cut(f'{C["place"]}의 {C.get("news", "매장 소식")}과 네이버 블로그 글을 최신순으로 모았습니다. {HOME_DESC}'.strip(), 155)
 lst = (f'<section class="sec"><div class="wrap"><h1 class="h-page">소식</h1><p class="sub">{esc(blog_desc)}</p>'
-       + (f'<h2 class="h-sub">매장 소식</h2>{mine}' if D['posts'] else '')
+       + (f'<h2 class="h-sub">{C.get("news", "매장 소식")}</h2>{mine}' if D['posts'] else '')
        + (f'<h2 class="h-sub">네이버 블로그 최근 글</h2>{cards([x for x in items(NAVER_N, False) if x["out"]], "../")}' if D['naver'] else '')
        + f'<p class="more-links"><a href="{esc(C["blog"])}" target="_blank" rel="noopener">네이버 블로그 전체 보기 ›</a></p></div></section>')
 open('blog/index.html', 'w', encoding='utf-8').write(page('../', f'소식 | {C["place"]}', blog_desc, SITE + 'blog/', lst,
